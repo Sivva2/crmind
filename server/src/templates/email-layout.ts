@@ -5,7 +5,7 @@ export const getEmailTemplate = (content: string): string => {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fleuron Industries</title>
+    <title>crmind</title>
     <style>
         body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
         table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
@@ -34,7 +34,7 @@ export const getEmailTemplate = (content: string): string => {
                     <!-- Header -->
                     <tr>
                         <td style="background-color: #ffffff; padding: 28px 40px 24px 40px; text-align: center; border-bottom: 1px solid #f0f0f0;">
-                            <img src="https://fleuronindustries.fr/logo.png" alt="Fleuron Industries" width="180" style="max-width: 180px; height: auto; display: inline-block;" />
+                            <img src="" alt="crmind" width="180" style="max-width: 180px; height: auto; display: inline-block;" />
                         </td>
                     </tr>
 
@@ -57,7 +57,7 @@ export const getEmailTemplate = (content: string): string => {
                         <td class="footer-td" style="background-color: #f8f8f8; padding: 36px 40px; text-align: center; color: #6b7280; border-top: 3px solid #F5771F;">
 
                             <div style="margin-bottom: 20px;">
-                                <span style="font-size: 16px; font-weight: 700; color: #2d2d2d; letter-spacing: 1.5px; text-transform: uppercase;">FLEURON INDUSTRIES</span>
+                                <span style="font-size: 16px; font-weight: 700; color: #2d2d2d; letter-spacing: 1.5px; text-transform: uppercase;">crmind</span>
                                 <div style="margin-top: 8px; text-align: center;">
                                     <span style="display: inline-block; width: 36px; height: 2px; background-color: #F5771F;"></span>
                                 </div>
@@ -66,19 +66,19 @@ export const getEmailTemplate = (content: string): string => {
                             <div style="margin: 20px 0; line-height: 2; font-size: 13px; color: #6b7280;">
                                  75 rue Jules Guesdes<br>
                                  <a href="tel:3660" style="color: #6b7280; text-decoration: none;">3660</a><br>
-                                 <a href="mailto:contact@fleuronindustries.com" style="color: #F5771F; text-decoration: none; font-weight: 600;">contact@fleuronindustries.com</a>
+                                 <a href="mailto:contact@crmind.com" style="color: #F5771F; text-decoration: none; font-weight: 600;">contact@crmind.com</a>
                             </div>
 
                             <div style="margin: 24px 0; padding: 16px 0; border-top: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; font-size: 13px;">
-                                <a href="https://fleuronindustries.fr/" class="footer-link" style="color: #4b5563; text-decoration: none; margin: 0 12px; font-weight: 500;">Notre site</a>
+                                <a href="" class="footer-link" style="color: #4b5563; text-decoration: none; margin: 0 12px; font-weight: 500;">Notre site</a>
                                 <span style="color: #d1d5db;">•</span>
-                                <a href="https://fleuronindustries.fr/nos-solutions/" class="footer-link" style="color: #4b5563; text-decoration: none; margin: 0 12px; font-weight: 500;">Nos solutions</a>
+                                <a href="" class="footer-link" style="color: #4b5563; text-decoration: none; margin: 0 12px; font-weight: 500;">Nos solutions</a>
                                 <span style="color: #d1d5db;">•</span>
-                                <a href="https://fleuronindustries.fr/contact/" class="footer-link" style="color: #4b5563; text-decoration: none; margin: 0 12px; font-weight: 500;">Contact</a>
+                                <a href="" class="footer-link" style="color: #4b5563; text-decoration: none; margin: 0 12px; font-weight: 500;">Contact</a>
                             </div>
 
                             <div style="margin-top: 20px; font-size: 11px; color: #9ca3af;">
-                                © ${new Date().getFullYear()} Fleuron Industries SaS — Tous droits réservés
+                                © ${new Date().getFullYear()} crmind SaS — Tous droits réservés
                             </div>
 
                         </td>

@@ -7,8 +7,8 @@ import path from "path";
 const BREVO_API_KEY = process.env.BREVO_API_KEY;
 const BREVO_API_URL = "https://api.brevo.com/v3";
 const BREVO_SENDER_EMAIL =
-  process.env.BREVO_SENDER_EMAIL || "contact@fleuron-industries.fr";
-const BREVO_SENDER_NAME = process.env.BREVO_SENDER_NAME || "Fleuron Industries";
+  process.env.BREVO_SENDER_EMAIL || "contact@crmind.fr";
+const BREVO_SENDER_NAME = process.env.BREVO_SENDER_NAME || "crminds";
 
 export class BrevoService {
   /**
@@ -34,7 +34,7 @@ export class BrevoService {
       const response = await axios.post(
         `${BREVO_API_URL}/transactionalSMS/sms`,
         {
-          sender: "FleuronCRM",
+          sender: "crmind",
           recipient: formattedNumber,
           content,
           type: "transactional",

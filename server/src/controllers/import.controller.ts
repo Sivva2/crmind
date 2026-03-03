@@ -88,7 +88,7 @@ LEAD-002,29/01/2025,15:45,Martin,Sophie,0623456789,sophie.martin@example.com,456
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
     res.setHeader(
       "Content-Disposition",
-      "attachment; filename=template-leads-fleuroncrm.csv",
+      "attachment; filename=template-leads-crmind.csv",
     );
     res.status(200).send("\uFEFF" + template);
   } catch (error: any) {

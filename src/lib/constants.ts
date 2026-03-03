@@ -16,7 +16,7 @@ export const SOURCE_OPTIONS = [
   "LOGICALL",
   "VOLTADS",
   "STEVENS",
-  "FLEURON INDUSTRIES - CROSS COM",
+  "crmind - CROSS COM",
   "PARRAINAGE",
 ];
 
