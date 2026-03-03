@@ -1,0 +1,450 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import { X, Plus, Eye, ExternalLink } from "lucide-react";
+import { Button } from "@/src/components/ui/Button";
+import { Input } from "@/src/components/ui/Input";
+import { Select } from "@/src/components/ui/Select";
+import { useToast } from "@/src/components/contexts/ToastContext";
+import type { Template, TemplateFormData } from "@/src/types";
+import { TEMPLATE_VARIABLES } from "@/src/lib/constants";
+import { ApiService } from "@/src/lib/api";
+
+interface TemplateModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (data: TemplateFormData) => void;
+  template?: Template;
+}
+
+export function TemplateModal({
+  isOpen,
+  onClose,
+  onSave,
+  template,
+}: TemplateModalProps) {
+  const { showToast } = useToast();
+  const [formData, setFormData] = useState<TemplateFormData>({
+    name: "",
+    type: "sms",
+    subject: "",
+    content: "",
+    ctaText: "",
+    ctaUrl: "",
+  });
+
+  const [showPreview, setShowPreview] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Vérifier la taille
+    if (file.size > 15 * 1024 * 1024) {
+      showToast(
+        "error",
+        "Fichier trop volumineux",
+        "La taille maximale est de 15MB",
+      );
+      return;
+    }
+
+    try {
+      setUploading(true);
+      const response = await ApiService.uploadAttachment(file);
+
+      if (response.success) {
+        setFormData({
+          ...formData,
+          attachment: response.data,
+        });
+        showToast("success", "Fichier uploadé", `${file.name} a été ajouté`);
+      } else {
+        showToast("error", "Erreur d'upload", response.message);
+      }
+    } catch (error: any) {
+      console.error("Erreur upload:", error);
+      showToast("error", "Erreur", "Impossible d'uploader le fichier");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleRemoveAttachment = async () => {
+    if (!formData.attachment) return;
+
+    try {
+      const filename = formData.attachment.url.split("/").pop();
+      if (filename) {
+        await ApiService.deleteAttachment(filename);
+      }
+
+      setFormData({
+        ...formData,
+        attachment: undefined,
+      });
+
+      showToast("success", "Fichier supprimé", "La pièce jointe a été retirée");
+    } catch (error: any) {
+      console.error("Erreur suppression:", error);
+      showToast("error", "Erreur", "Impossible de supprimer le fichier");
+    }
+  };
+
+  useEffect(() => {
+    if (template) {
+      setFormData({
+        name: template.name,
+        type: template.type,
+        subject: template.subject || "",
+        content: template.content,
+        ctaText: template.ctaText || "",
+        ctaUrl: template.ctaUrl || "",
+        attachment: template.attachment,
+      });
+    } else {
+      setFormData({
+        name: "",
+        type: "sms",
+        subject: "",
+        content: "",
+        ctaText: "",
+        ctaUrl: "",
+      });
+    }
+    setShowPreview(false);
+  }, [template, isOpen]);
+
+  if (!isOpen) return null;
+
+  const handleSave = () => {
+    console.log("handleSave appelé avec:", formData);
+
+    // Validation
+    if (!formData.name || !formData.content) {
+      showToast(
+        "error",
+        "Champs manquants",
+        "Veuillez remplir tous les champs obligatoires",
+      );
+      return;
+    }
+
+    if (formData.type === "email" && !formData.subject) {
+      showToast(
+        "error",
+        "Objet manquant",
+        "L'objet est obligatoire pour les emails",
+      );
+      return;
+    }
+
+    //  Validation CTA : Si un champ CTA est rempli, l'autre doit l'être aussi
+    if (
+      (formData.ctaText && !formData.ctaUrl) ||
+      (!formData.ctaText && formData.ctaUrl)
+    ) {
+      showToast(
+        "error",
+        "CTA incomplet",
+        "Veuillez remplir le texte ET le lien du bouton, ou laisser les deux vides",
+      );
+      return;
+    }
+
+    console.log("Validation OK, appel onSave");
+    onSave(formData);
+  };
+
+  const insertVariable = (variable: string) => {
+    const textarea = document.getElementById("content") as HTMLTextAreaElement;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const text = formData.content;
+    const before = text.substring(0, start);
+    const after = text.substring(end);
+
+    setFormData({
+      ...formData,
+      content: before + `{{${variable}}}` + after,
+    });
+
+    setTimeout(() => {
+      textarea.focus();
+      textarea.setSelectionRange(
+        start + variable.length + 4,
+        start + variable.length + 4,
+      );
+    }, 0);
+  };
+
+  const previewContent = () => {
+    let preview = formData.content;
+    TEMPLATE_VARIABLES.forEach((v) => {
+      preview = preview.replace(new RegExp(`{{${v.key}}}`, "g"), v.example);
+    });
+    return preview;
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in">
+      {/* Backdrop */}
+      <div
+        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+        onClick={onClose}
+      />
+
+      {/* Modal */}
+      <div className="relative w-full max-w-3xl bg-[#111114] border border-slate-800 rounded-2xl animate-slide-in max-h-[90vh] overflow-y-auto custom-scrollbar">
+        {/* Header */}
+        <div className="sticky top-0 bg-[#111114] border-b border-slate-800 p-6 flex items-center justify-between z-10">
+          <div>
+            <h2 className="text-2xl font-bold">
+              {template ? "Modifier le template" : "Nouveau template"}
+            </h2>
+            <p className="text-sm text-slate-400 mt-1">
+              Créez un modèle réutilisable pour vos relances
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-2 hover:bg-slate-800 rounded-lg transition-colors"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="p-6 space-y-6">
+          {/* Type & Name */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Select
+              label="Type *"
+              value={formData.type}
+              onChange={(e) =>
+                setFormData({
+                  ...formData,
+                  type: e.target.value as "sms" | "email",
+                })
+              }
+              options={[
+                { value: "sms", label: "SMS" },
+                { value: "email", label: "Email" },
+              ]}
+            />
+
+            <Input
+              label="Nom du template *"
+              value={formData.name}
+              onChange={(e) =>
+                setFormData({ ...formData, name: e.target.value })
+              }
+              placeholder="Ex: Relance NRP - Premier contact"
+            />
+          </div>
+
+          {/* Subject (Email only) */}
+          {formData.type === "email" && (
+            <div>
+              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wide mb-2">
+                Objet *
+              </label>
+              <textarea
+                value={formData.subject || ""}
+                onChange={(e) =>
+                  setFormData({ ...formData, subject: e.target.value })
+                }
+                placeholder="Objet de l'email"
+                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-colors"
+              />
+              <p className="text-xs text-slate-500 mt-1">
+                {formData.subject?.length || 0} caractères
+              </p>
+            </div>
+          )}
+
+          {/* Variables */}
+          <div>
+            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wide mb-3">
+              Variables disponibles
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {TEMPLATE_VARIABLES.map((variable) => (
+                <button
+                  key={variable.key}
+                  onClick={() => insertVariable(variable.key)}
+                  type="button"
+                  className="px-3 py-1.5 bg-slate-800 hover:bg-indigo-500/20 text-slate-300 hover:text-indigo-400 rounded-lg text-sm font-medium transition-colors border border-slate-700 hover:border-indigo-500/50"
+                >
+                  <Plus className="w-3 h-3 inline mr-1" />
+                  {variable.label}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-slate-500 mt-2">
+              Cliquez pour insérer une variable dans le contenu
+            </p>
+          </div>
+
+          {/* Content */}
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wide">
+                Contenu *
+              </label>
+              <button
+                onClick={() => setShowPreview(!showPreview)}
+                type="button"
+                className="flex items-center gap-1 text-xs text-indigo-400 hover:text-indigo-300"
+              >
+                <Eye className="w-3 h-3" />
+                {showPreview ? "Éditer" : "Prévisualiser"}
+              </button>
+            </div>
+
+            {showPreview ? (
+              <div className="w-full bg-slate-900 border border-slate-700 rounded-lg p-4 min-h-[200px] text-sm text-slate-300 whitespace-pre-wrap">
+                {previewContent()}
+              </div>
+            ) : (
+              <textarea
+                id="content"
+                value={formData.content}
+                onChange={(e) =>
+                  setFormData({ ...formData, content: e.target.value })
+                }
+                placeholder={
+                  formData.type === "sms"
+                    ? "Bonjour {{prenom}} {{nom}}, nous revenons vers vous concernant..."
+                    : "Bonjour {{prenom}},\n\nNous revenons vers vous..."
+                }
+                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-colors min-h-[200px] resize-y"
+              />
+            )}
+
+            {formData.type === "sms" && (
+              <div className="flex items-center justify-between mt-2 text-xs text-slate-500">
+                <span>Les variables seront remplacées automatiquement</span>
+                <span
+                  className={
+                    formData.content.length > 160 ? "text-warning" : ""
+                  }
+                >
+                  {formData.content.length} / 160 caractères
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/*  CTA (Email only) */}
+          {formData.type === "email" && (
+            <div className="border border-slate-700 rounded-lg p-4 bg-slate-900/50">
+              <div className="flex items-center gap-2 mb-4">
+                <ExternalLink className="w-4 h-4 text-indigo-400" />
+                <label className="text-sm font-bold text-slate-300">
+                  Bouton d'action (optionnel)
+                </label>
+              </div>
+              <p className="text-xs text-slate-500 mb-4">
+                Ajoutez un bouton cliquable pour inciter à l'action (prendre
+                RDV, demander un devis, etc.)
+              </p>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Input
+                  label="Texte du bouton"
+                  value={formData.ctaText || ""}
+                  onChange={(e) =>
+                    setFormData({ ...formData, ctaText: e.target.value })
+                  }
+                  placeholder="Ex: Prendre rendez-vous"
+                />
+                <Input
+                  label="Lien du bouton"
+                  value={formData.ctaUrl || ""}
+                  onChange={(e) =>
+                    setFormData({ ...formData, ctaUrl: e.target.value })
+                  }
+                  placeholder="https://calendly.com/..."
+                />
+              </div>
+
+              {formData.ctaText && formData.ctaUrl && (
+                <div className="mt-4 p-3 bg-indigo-500/10 border border-indigo-500/20 rounded-lg">
+                  <p className="text-xs text-indigo-300 mb-2">
+                    Aperçu du bouton :
+                  </p>
+
+                  <a
+                    href={formData.ctaUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block px-6 py-3 bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-semibold rounded-lg hover:opacity-90 transition-opacity"
+                  >
+                    {formData.ctaText}
+                  </a>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/*  Pièce jointe (Email only) */}
+          {formData.type === "email" && (
+            <div className="border border-slate-700 rounded-lg p-4 bg-slate-900/50">
+              <label className="block text-sm font-medium text-slate-300 mb-2">
+                Pièce jointe (optionnel)
+              </label>
+              <input
+                type="file"
+                onChange={handleFileUpload}
+                disabled={uploading}
+                accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.gif"
+                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-slate-100 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-indigo-500 file:text-white hover:file:bg-indigo-600 file:cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              />
+              {uploading && (
+                <p className="text-xs text-indigo-400 mt-2">
+                  Upload en cours...
+                </p>
+              )}
+              {formData.attachment && (
+                <div className="mt-3 flex items-center justify-between bg-slate-800 p-3 rounded-lg">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm text-slate-300">
+                      {formData.attachment.filename}
+                    </span>
+                    <span className="text-xs text-slate-500">
+                      ({(formData.attachment.size / 1024).toFixed(1)} KB)
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleRemoveAttachment}
+                    className="text-red-500 hover:text-red-400 text-sm font-medium"
+                  >
+                    Supprimer
+                  </button>
+                </div>
+              )}
+              <p className="text-xs text-slate-500 mt-2">
+                Max 5MB - PDF, Word, Excel, Images
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="sticky bottom-0 bg-[#111114] border-t border-slate-800 p-6 flex justify-end gap-3">
+          <Button variant="secondary" onClick={onClose}>
+            Annuler
+          </Button>
+          <Button variant="primary" onClick={handleSave} type="button">
+            {template ? "Enregistrer" : "Créer le template"}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
